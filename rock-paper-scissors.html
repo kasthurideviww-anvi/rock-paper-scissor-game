@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Rock · Paper · Scissors</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet"/>
+<style>
+/* ── RESET ── */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+
+/* ── ROOT VARIABLES ── */
+:root{
+  --cyan:   #00f5ff;
+  --pink:   #ff2d78;
+  --gold:   #ffd166;
+  --green:  #06ffa5;
+  --bg:     #07070f;
+  --glass:  rgba(255,255,255,0.04);
+  --border: rgba(255,255,255,0.09);
+  --font-display: 'Bebas Neue', sans-serif;
+  --font-body:    'Outfit', sans-serif;
+}
+
+/* ── BODY & CANVAS BACKGROUND ── */
+body{
+  background: var(--bg);
+  font-family: var(--font-body);
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  position: relative;
+}
+
+/* Animated mesh gradient background */
+body::before{
+  content:'';
+  position:fixed;inset:0;
+  background:
+    radial-gradient(ellipse 80% 60% at 20% 10%, rgba(0,245,255,0.12) 0%, transparent 60%),
+    radial-gradient(ellipse 60% 80% at 80% 90%, rgba(255,45,120,0.12) 0%, transparent 60%),
+    radial-gradient(ellipse 50% 50% at 50% 50%, rgba(255,209,102,0.05) 0%, transparent 70%);
+  animation: meshShift 12s ease-in-out infinite alternate;
+  pointer-events:none;
+  z-index:0;
+}
+@keyframes meshShift{
+  0%  {opacity:1; transform:scale(1) rotate(0deg)}
+  100%{opacity:.7; transform:scale(1.05) rotate(2deg)}
+}
+
+/* Floating orb decorations */
+.orb{
+  position:fixed;border-radius:50%;filter:blur(80px);
+  pointer-events:none;z-index:0;animation:drift 18s ease-in-out infinite;
+}
+.orb1{width:400px;height:400px;background:rgba(0,245,255,0.08);top:-100px;left:-100px;animation-delay:0s}
+.orb2{width:300px;height:300px;background:rgba(255,45,120,0.08);bottom:-80px;right:-80px;animation-delay:-6s}
+.orb3{width:200px;height:200px;background:rgba(6,255,165,0.06);top:50%;left:60%;animation-delay:-12s}
+@keyframes drift{
+  0%,100%{transform:translate(0,0)}
+  33%{transform:translate(30px,-20px)}
+  66%{transform:translate(-20px,30px)}
+}
+
+/* ── PARTICLE CANVAS ── */
+#particles{position:fixed;inset:0;z-index:0;pointer-events:none}
+
+/* ── MAIN CARD ── */
+.card{
+  position:relative;z-index:10;
+  width:min(520px,96vw);
+  padding:2.5rem 2rem 2rem;
+  background:var(--glass);
+  border:1px solid var(--border);
+  border-radius:28px;
+  backdrop-filter:blur(24px);
+  -webkit-backdrop-filter:blur(24px);
+  box-shadow:
+    0 0 0 1px rgba(255,255,255,0.05) inset,
+    0 40px 80px rgba(0,0,0,0.6),
+    0 0 60px rgba(0,245,255,0.04);
+}
+
+/* ── HEADER ── */
+.header{text-align:center;margin-bottom:2rem}
+
+.header-badge{
+  display:inline-flex;align-items:center;gap:6px;
+  background:rgba(0,245,255,0.08);
+  border:1px solid rgba(0,245,255,0.2);
+  border-radius:100px;
+  padding:4px 14px;
+  font-size:.72rem;letter-spacing:3px;color:var(--cyan);
+  text-transform:uppercase;margin-bottom:1rem;
+  animation:fadeDown .6s ease both;
+}
+
+.header h1{
+  font-family:var(--font-display);
+  font-size:clamp(2.4rem,7vw,3.6rem);
+  letter-spacing:3px;
+  line-height:1;
+  background:linear-gradient(135deg,#fff 30%,var(--cyan) 100%);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  background-clip:text;
+  animation:fadeDown .6s .1s ease both;
+}
+
+.header p{
+  margin-top:.5rem;font-size:.88rem;
+  color:rgba(255,255,255,0.35);letter-spacing:.5px;
+  animation:fadeDown .6s .2s ease both;
+}
+
+/* ── SCOREBOARD ── */
+.scoreboard{
+  display:grid;grid-template-columns:1fr auto 1fr;
+  align-items:center;gap:1rem;
+  background:rgba(0,0,0,0.3);
+  border:1px solid var(--border);
+  border-radius:18px;
+  padding:1.2rem 1.5rem;
+  margin-bottom:2rem;
+  animation:fadeDown .6s .3s ease both;
+}
+
+.score-side{
+  display:flex;flex-direction:column;align-items:center;gap:4px;
+}
+
+.score-who{
+  font-size:.65rem;letter-spacing:3px;
+  text-transform:uppercase;color:rgba(255,255,255,0.35);
+}
+
+.score-num{
+  font-family:var(--font-display);
+  font-size:3rem;line-height:1;
+  color:#fff;
+  transition:transform .15s,color .15s;
+}
+.score-num.pop{transform:scale(1.5);color:var(--green)}
+
+.score-vs{
+  font-family:var(--font-display);
+  font-size:1rem;letter-spacing:2px;
+  color:rgba(255,255,255,0.15);
+}
+
+/* Round counter pill */
+.round-pill{
+  text-align:center;margin-bottom:1.6rem;
+  animation:fadeDown .6s .35s ease both;
+}
+.round-pill span{
+  display:inline-block;
+  background:rgba(255,255,255,0.05);
+  border:1px solid var(--border);
+  border-radius:100px;
+  padding:4px 16px;
+  font-size:.75rem;letter-spacing:2px;
+  color:rgba(255,255,255,0.4);
+}
+
+/* ── WEAPON BUTTONS ── */
+.weapons{
+  display:grid;grid-template-columns:repeat(3,1fr);
+  gap:.9rem;margin-bottom:2rem;
+  animation:fadeDown .6s .4s ease both;
+}
+
+.weapon{
+  position:relative;
+  display:flex;flex-direction:column;align-items:center;gap:.5rem;
+  padding:1.4rem .5rem 1.1rem;
+  background:rgba(255,255,255,0.03);
+  border:1px solid var(--border);
+  border-radius:20px;
+  cursor:pointer;
+  overflow:hidden;
+  transition:transform .15s,box-shadow .15s,border-color .15s,background .15s;
+  outline:none;
+  -webkit-tap-highlight-color:transparent;
+}
+
+/* Glow colour per weapon */
+.weapon[data-w="rock"]    {--glow:var(--pink)}
+.weapon[data-w="paper"]   {--glow:var(--cyan)}
+.weapon[data-w="scissors"]{--glow:var(--gold)}
+
+.weapon::before{
+  content:'';position:absolute;inset:0;
+  background:radial-gradient(circle at 50% 120%,var(--glow) 0%,transparent 70%);
+  opacity:0;transition:opacity .3s;
+}
+.weapon:hover::before{opacity:.18}
+
+.weapon:hover{
+  transform:translateY(-6px) scale(1.03);
+  border-color:var(--glow);
+  box-shadow:0 0 30px -4px var(--glow), 0 20px 40px rgba(0,0,0,0.4);
+  background:rgba(255,255,255,0.06);
+}
+.weapon:active{transform:translateY(0) scale(.96)}
+
+.weapon.chosen{
+  border-color:var(--glow);
+  background:rgba(255,255,255,0.07);
+  box-shadow:0 0 40px -4px var(--glow);
+}
+
+.weapon-icon{
+  font-size:2.6rem;line-height:1;
+  filter:drop-shadow(0 0 10px rgba(255,255,255,0.2));
+  transition:transform .2s,filter .2s;
+}
+.weapon:hover .weapon-icon{
+  transform:scale(1.2) rotate(-8deg);
+  filter:drop-shadow(0 0 14px var(--glow));
+}
+.weapon-label{
+  font-size:.72rem;letter-spacing:2.5px;font-weight:600;
+  text-transform:uppercase;color:rgba(255,255,255,0.4);
+  transition:color .2s;
+}
+.weapon:hover .weapon-label{color:rgba(255,255,255,.8)}
+
+/* Ripple on click */
+.weapon .ripple{
+  position:absolute;border-radius:50%;
+  background:rgba(255,255,255,0.25);
+  transform:scale(0);animation:ripple .5s ease-out forwards;
+  pointer-events:none;
+}
+@keyframes ripple{to{transform:scale(4);opacity:0}}
+
+/* ── BATTLE ARENA ── */
+.arena{
+  display:grid;grid-template-columns:1fr auto 1fr;
+  align-items:center;gap:1rem;
+  background:rgba(0,0,0,0.25);
+  border:1px solid var(--border);
+  border-radius:20px;
+  padding:1.4rem 1.5rem;
+  margin-bottom:1.2rem;
+  min-height:120px;
+  animation:fadeDown .6s .5s ease both;
+}
+
+.fighter{display:flex;flex-direction:column;align-items:center;gap:.4rem}
+.fighter-label{
+  font-size:.65rem;letter-spacing:3px;text-transform:uppercase;
+  color:rgba(255,255,255,.3);
+}
+.fighter-icon{
+  font-size:3rem;line-height:1;
+  transition:transform .3s cubic-bezier(.34,1.56,.64,1);
+  filter:drop-shadow(0 0 0 transparent);
+}
+.fighter-icon.pop{
+  transform:scale(1.3);
+  filter:drop-shadow(0 0 16px rgba(255,255,255,.5));
+}
+
+.vs-divider{
+  display:flex;flex-direction:column;align-items:center;gap:4px;
+}
+.vs-text{
+  font-family:var(--font-display);font-size:1.3rem;
+  color:rgba(255,255,255,.12);letter-spacing:2px;
+}
+.vs-spark{
+  font-size:1rem;
+  animation:sparkSpin 2s linear infinite;
+}
+@keyframes sparkSpin{to{transform:rotate(360deg)}}
+
+/* ── RESULT BANNER ── */
+.result-wrap{
+  text-align:center;
+  animation:fadeDown .6s .55s ease both;
+}
+
+.result-text{
+  font-family:var(--font-display);
+  font-size:clamp(1.4rem,5vw,2rem);
+  letter-spacing:3px;
+  color:rgba(255,255,255,.25);
+  transition:color .3s;
+  min-height:2.4rem;
+}
+.result-text.win {color:var(--green);text-shadow:0 0 30px var(--green)}
+.result-text.lose{color:var(--pink); text-shadow:0 0 30px var(--pink)}
+.result-text.draw{color:var(--gold); text-shadow:0 0 30px var(--gold)}
+
+.result-sub{
+  margin-top:.35rem;font-size:.82rem;
+  color:rgba(255,255,255,.28);letter-spacing:.3px;
+  min-height:1.2rem;
+}
+
+/* ── RESET BUTTON ── */
+.reset{
+  display:block;margin:1.4rem auto 0;
+  background:transparent;
+  border:1px solid rgba(255,255,255,.1);
+  border-radius:100px;
+  padding:.5rem 1.6rem;
+  font-family:var(--font-body);font-size:.75rem;
+  letter-spacing:2px;text-transform:uppercase;
+  color:rgba(255,255,255,.25);cursor:pointer;
+  transition:border-color .2s,color .2s,background .2s;
+  animation:fadeDown .6s .6s ease both;
+}
+.reset:hover{
+  border-color:var(--pink);color:var(--pink);
+  background:rgba(255,45,120,.07);
+}
+
+/* ── ANIMATIONS ── */
+@keyframes fadeDown{
+  from{opacity:0;transform:translateY(-16px)}
+  to  {opacity:1;transform:translateY(0)}
+}
+
+/* Confetti burst */
+.confetti-piece{
+  position:fixed;width:8px;height:8px;
+  border-radius:2px;pointer-events:none;z-index:999;
+  animation:confettiFall 1s ease-in forwards;
+}
+@keyframes confettiFall{
+  0%  {opacity:1;transform:translate(0,0) rotate(0deg) scale(1)}
+  100%{opacity:0;transform:translate(var(--dx),200px) rotate(720deg) scale(0.3)}
+}
+
+/* ── RESPONSIVE ── */
+@media(max-width:380px){
+  .card{padding:1.8rem 1.2rem 1.5rem}
+  .weapon{padding:1rem .4rem .8rem}
+  .weapon-icon{font-size:2rem}
+}
+</style>
+</head>
+<body>
+
+<!-- Floating orbs -->
+<div class="orb orb1"></div>
+<div class="orb orb2"></div>
+<div class="orb orb3"></div>
+<canvas id="particles"></canvas>
+
+<div class="card">
+
+  <!-- HEADER -->
+  <header class="header">
+    <div class="header-badge">✊ ✋ ✌️ · Choose Your Fate</div>
+    <h1>Rock · Paper<br>Scissors</h1>
+    <p>Human vs Machine — who will prevail?</p>
+  </header>
+
+  <!-- SCOREBOARD -->
+  <div class="scoreboard">
+    <div class="score-side">
+      <span class="score-who">You</span>
+      <span class="score-num" id="uScore">0</span>
+    </div>
+    <div class="score-vs">VS</div>
+    <div class="score-side">
+      <span class="score-who">CPU</span>
+      <span class="score-num" id="cScore">0</span>
+    </div>
+  </div>
+
+  <!-- ROUND COUNTER -->
+  <div class="round-pill"><span id="roundLabel">Round 1 — Make your move</span></div>
+
+  <!-- WEAPON BUTTONS -->
+  <div class="weapons">
+    <button class="weapon" data-w="rock"     aria-label="Rock">
+      <span class="weapon-icon">✊</span>
+      <span class="weapon-label">Rock</span>
+    </button>
+    <button class="weapon" data-w="paper"    aria-label="Paper">
+      <span class="weapon-icon">✋</span>
+      <span class="weapon-label">Paper</span>
+    </button>
+    <button class="weapon" data-w="scissors" aria-label="Scissors">
+      <span class="weapon-icon">✌️</span>
+      <span class="weapon-label">Scissors</span>
+    </button>
+  </div>
+
+  <!-- BATTLE ARENA -->
+  <div class="arena">
+    <div class="fighter">
+      <span class="fighter-label">Your pick</span>
+      <span class="fighter-icon" id="uIcon">❓</span>
+    </div>
+    <div class="vs-divider">
+      <span class="vs-text">VS</span>
+      <span class="vs-spark">⚡</span>
+    </div>
+    <div class="fighter">
+      <span class="fighter-label">CPU pick</span>
+      <span class="fighter-icon" id="cIcon">❓</span>
+    </div>
+  </div>
+
+  <!-- RESULT -->
+  <div class="result-wrap">
+    <div class="result-text" id="resultText">Pick a weapon above!</div>
+    <div class="result-sub"  id="resultSub"></div>
+  </div>
+
+  <!-- RESET -->
+  <button class="reset" id="resetBtn">↺ Reset Scores</button>
+
+</div>
+
+<script>
+/* ── PARTICLES ── */
+(function(){
+  const canvas = document.getElementById('particles');
+  const ctx = canvas.getContext('2d');
+  let W, H, pts=[];
+
+  function resize(){ W=canvas.width=innerWidth; H=canvas.height=innerHeight; }
+  window.addEventListener('resize', resize); resize();
+
+  // Create floating dots
+  for(let i=0;i<60;i++) pts.push({
+    x:Math.random()*9999, y:Math.random()*9999,
+    vx:(Math.random()-.5)*.3, vy:(Math.random()-.5)*.3,
+    r:Math.random()*1.5+.5,
+    a:Math.random()*.5+.1
+  });
+
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+    pts.forEach(p=>{
+      p.x+=p.vx; p.y+=p.vy;
+      if(p.x<0)p.x=W; if(p.x>W)p.x=0;
+      if(p.y<0)p.y=H; if(p.y>H)p.y=0;
+      ctx.beginPath();
+      ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+      ctx.fillStyle=`rgba(255,255,255,${p.a})`;
+      ctx.fill();
+    });
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+/* ── GAME LOGIC ── */
+const EMOJIS = { rock:'✊', paper:'✋', scissors:'✌️' };
+const BEATS  = { rock:'scissors', paper:'rock', scissors:'paper' };
+const NAMES  = { rock:'Rock', paper:'Paper', scissors:'Scissors' };
+
+let uScore=0, cScore=0, round=1;
+
+const uScoreEl  = document.getElementById('uScore');
+const cScoreEl  = document.getElementById('cScore');
+const uIconEl   = document.getElementById('uIcon');
+const cIconEl   = document.getElementById('cIcon');
+const resultTxt = document.getElementById('resultText');
+const resultSub = document.getElementById('resultSub');
+const roundLbl  = document.getElementById('roundLabel');
+const resetBtn  = document.getElementById('resetBtn');
+const weapons   = document.querySelectorAll('.weapon');
+
+function cpuPick(){
+  const k = Object.keys(EMOJIS);
+  return k[Math.floor(Math.random()*k.length)];
+}
+
+function getResult(u,c){
+  if(u===c) return 'draw';
+  return BEATS[u]===c ? 'win' : 'lose';
+}
+
+function bumpScore(el){
+  el.classList.remove('pop');
+  void el.offsetWidth;
+  el.classList.add('pop');
+  setTimeout(()=>el.classList.remove('pop'),350);
+}
+
+function popIcon(el){
+  el.classList.remove('pop');
+  void el.offsetWidth;
+  el.classList.add('pop');
+  setTimeout(()=>el.classList.remove('pop'),400);
+}
+
+function addRipple(btn, e){
+  const r = btn.getBoundingClientRect();
+  const rp = document.createElement('span');
+  rp.className='ripple';
+  const size = Math.max(r.width,r.height)*2;
+  rp.style.cssText=`width:${size}px;height:${size}px;left:${e.clientX-r.left-size/2}px;top:${e.clientY-r.top-size/2}px`;
+  btn.appendChild(rp);
+  setTimeout(()=>rp.remove(),500);
+}
+
+// Confetti burst on win
+function confetti(){
+  const colors=['#00f5ff','#ff2d78','#ffd166','#06ffa5','#fff'];
+  for(let i=0;i<28;i++){
+    const el=document.createElement('div');
+    el.className='confetti-piece';
+    el.style.cssText=`
+      left:${Math.random()*100}vw;
+      top:${Math.random()*40+20}vh;
+      background:${colors[Math.floor(Math.random()*colors.length)]};
+      --dx:${(Math.random()-0.5)*300}px;
+      animation-duration:${Math.random()*.5+.7}s;
+      animation-delay:${Math.random()*.2}s;
+    `;
+    document.body.appendChild(el);
+    setTimeout(()=>el.remove(),1200);
+  }
+}
+
+function play(userChoice, e){
+  const cpu = cpuPick();
+  const res = getResult(userChoice, cpu);
+
+  // Highlight chosen weapon
+  weapons.forEach(w=>{
+    w.classList.toggle('chosen', w.dataset.w===userChoice);
+  });
+
+  // Add ripple
+  const btn = document.querySelector(`.weapon[data-w="${userChoice}"]`);
+  if(e) addRipple(btn, e);
+
+  // Update arena
+  uIconEl.textContent = EMOJIS[userChoice];
+  cIconEl.textContent = EMOJIS[cpu];
+  popIcon(uIconEl); popIcon(cIconEl);
+
+  // Update result
+  resultTxt.className='result-text '+res;
+
+  if(res==='win'){
+    resultTxt.textContent='🎉 You Win!';
+    resultSub.textContent=`${NAMES[userChoice]} crushes ${NAMES[cpu]}`;
+    uScore++;
+    uScoreEl.textContent=uScore;
+    bumpScore(uScoreEl);
+    confetti();
+  } else if(res==='lose'){
+    resultTxt.textContent='💀 You Lose!';
+    resultSub.textContent=`${NAMES[cpu]} destroys ${NAMES[userChoice]}`;
+    cScore++;
+    cScoreEl.textContent=cScore;
+    bumpScore(cScoreEl);
+  } else {
+    resultTxt.textContent='🤝 Draw!';
+    resultSub.textContent=`Both chose ${NAMES[userChoice]}`;
+  }
+
+  round++;
+  roundLbl.textContent=`Round ${round} — Make your move`;
+}
+
+// Attach weapon button listeners
+weapons.forEach(btn=>{
+  btn.addEventListener('click', e=> play(btn.dataset.w, e));
+  btn.addEventListener('keydown', e=>{
+    if(e.key==='Enter'||e.key===' ') play(btn.dataset.w, null);
+  });
+});
+
+// Reset
+resetBtn.addEventListener('click',()=>{
+  uScore=0; cScore=0; round=1;
+  uScoreEl.textContent='0'; cScoreEl.textContent='0';
+  uIconEl.textContent='❓'; cIconEl.textContent='❓';
+  resultTxt.className='result-text';
+  resultTxt.textContent='Pick a weapon above!';
+  resultSub.textContent='';
+  roundLbl.textContent='Round 1 — Make your move';
+  weapons.forEach(w=>w.classList.remove('chosen'));
+});
+</script>
+</body>
+</html>
